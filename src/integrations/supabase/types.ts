@@ -393,6 +393,210 @@ export type Database = {
         }
         Relationships: []
       }
+      import_batches: {
+        Row: {
+          account_id: string | null
+          created_at: string
+          created_by: string
+          file_name: string
+          format: string
+          household_id: string
+          id: string
+          profile_id: string | null
+          rows_imported: number
+          rows_parsed: number
+          rows_skipped_duplicate: number
+          rows_skipped_transfer: number
+          statement_balance: number | null
+          statement_balance_date: string | null
+          status: string
+        }
+        Insert: {
+          account_id?: string | null
+          created_at?: string
+          created_by?: string
+          file_name: string
+          format: string
+          household_id: string
+          id?: string
+          profile_id?: string | null
+          rows_imported?: number
+          rows_parsed?: number
+          rows_skipped_duplicate?: number
+          rows_skipped_transfer?: number
+          statement_balance?: number | null
+          statement_balance_date?: string | null
+          status?: string
+        }
+        Update: {
+          account_id?: string | null
+          created_at?: string
+          created_by?: string
+          file_name?: string
+          format?: string
+          household_id?: string
+          id?: string
+          profile_id?: string | null
+          rows_imported?: number
+          rows_parsed?: number
+          rows_skipped_duplicate?: number
+          rows_skipped_transfer?: number
+          statement_balance?: number | null
+          statement_balance_date?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_batches_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_batches_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_batches_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "import_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      import_profiles: {
+        Row: {
+          account_id: string | null
+          amount_sign: string | null
+          column_map: Json
+          created_at: string
+          created_by: string
+          date_format: string | null
+          default_member_id: string | null
+          format: string
+          header_fingerprint: string | null
+          household_id: string
+          id: string
+          name: string
+        }
+        Insert: {
+          account_id?: string | null
+          amount_sign?: string | null
+          column_map?: Json
+          created_at?: string
+          created_by?: string
+          date_format?: string | null
+          default_member_id?: string | null
+          format: string
+          header_fingerprint?: string | null
+          household_id: string
+          id?: string
+          name: string
+        }
+        Update: {
+          account_id?: string | null
+          amount_sign?: string | null
+          column_map?: Json
+          created_at?: string
+          created_by?: string
+          date_format?: string | null
+          default_member_id?: string | null
+          format?: string
+          header_fingerprint?: string | null
+          household_id?: string
+          id?: string
+          name?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_profiles_account_id_fkey"
+            columns: ["account_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_profiles_default_member_id_fkey"
+            columns: ["default_member_id"]
+            isOneToOne: false
+            referencedRelation: "household_members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "import_profiles_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      merchant_rules: {
+        Row: {
+          category: Database["public"]["Enums"]["spending_category"]
+          created_at: string
+          created_by: string
+          custom_category_id: string | null
+          hit_count: number
+          household_id: string
+          id: string
+          is_fixed: boolean
+          member_id: string | null
+          merchant_key: string
+        }
+        Insert: {
+          category: Database["public"]["Enums"]["spending_category"]
+          created_at?: string
+          created_by?: string
+          custom_category_id?: string | null
+          hit_count?: number
+          household_id: string
+          id?: string
+          is_fixed?: boolean
+          member_id?: string | null
+          merchant_key: string
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["spending_category"]
+          created_at?: string
+          created_by?: string
+          custom_category_id?: string | null
+          hit_count?: number
+          household_id?: string
+          id?: string
+          is_fixed?: boolean
+          member_id?: string | null
+          merchant_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "merchant_rules_custom_category_id_fkey"
+            columns: ["custom_category_id"]
+            isOneToOne: false
+            referencedRelation: "transaction_categories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchant_rules_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "merchant_rules_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "household_members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -491,9 +695,13 @@ export type Database = {
           created_by: string
           household_id: string
           id: string
+          import_batch_id: string | null
           member_id: string | null
           notes: string | null
           payment_method: string | null
+          raw_description: string | null
+          source: string | null
+          source_hash: string | null
           spent_at: string
           spent_local_date: string | null
           user_timezone: string | null
@@ -505,9 +713,13 @@ export type Database = {
           created_by?: string
           household_id: string
           id?: string
+          import_batch_id?: string | null
           member_id?: string | null
           notes?: string | null
           payment_method?: string | null
+          raw_description?: string | null
+          source?: string | null
+          source_hash?: string | null
           spent_at?: string
           spent_local_date?: string | null
           user_timezone?: string | null
@@ -519,9 +731,13 @@ export type Database = {
           created_by?: string
           household_id?: string
           id?: string
+          import_batch_id?: string | null
           member_id?: string | null
           notes?: string | null
           payment_method?: string | null
+          raw_description?: string | null
+          source?: string | null
+          source_hash?: string | null
           spent_at?: string
           spent_local_date?: string | null
           user_timezone?: string | null
@@ -532,6 +748,13 @@ export type Database = {
             columns: ["household_id"]
             isOneToOne: false
             referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spending_entries_import_batch_id_fkey"
+            columns: ["import_batch_id"]
+            isOneToOne: false
+            referencedRelation: "import_batches"
             referencedColumns: ["id"]
           },
           {
