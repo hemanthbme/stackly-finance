@@ -240,12 +240,22 @@ function ImportPage() {
 
       const { data: user } = await supabase.auth.getUser();
       let profileId: string | null = null;
-      const { data: saved, error } = await supabase
-        .from("import_profiles")
-        .upsert({ ...payload, created_by: user.user?.id }, { onConflict: "household_id,header_fingerprint" })
-        .select().maybeSingle();
-      if (error) toast.error(`Layout not saved: ${error.message}`);
-      else profileId = saved?.id ?? null;
+      // partial unique index: do the upsert by hand so the fingerprint match stays exact
+      const { data: existingProfile } = fingerprint
+        ? await supabase.from("import_profiles").select("id")
+            .eq("household_id", active.id).eq("header_fingerprint", fingerprint).maybeSingle()
+        : { data: null };
+      if (existingProfile?.id) {
+        const { data: saved, error } = await supabase.from("import_profiles")
+          .update(payload).eq("id", existingProfile.id).select().maybeSingle();
+        if (error) toast.error(`Layout not saved: ${error.message}`);
+        else profileId = saved?.id ?? existingProfile.id;
+      } else {
+        const { data: saved, error } = await supabase.from("import_profiles")
+          .insert({ ...payload, created_by: user.user?.id }).select().maybeSingle();
+        if (error) toast.error(`Layout not saved: ${error.message}`);
+        else profileId = saved?.id ?? null;
+      }
 
       const s = stageFile(txns, { fileName: p.file.name, format: p.kind, accountId: p.accountId, profileId });
       const cats: Record<string, string | undefined> = {};
