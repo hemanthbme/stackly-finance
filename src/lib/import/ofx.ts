@@ -33,7 +33,10 @@ function tokenize(src: string): Token[] {
     const closing = m[1] === "/";
     const tag = m[2].toUpperCase();
     const text = (m[3] ?? "").replace(/\s+/g, " ").trim();
-    if (closing) { tokens.push({ kind: "close", tag }); continue; }
+    if (closing) {
+      tokens.push({ kind: "close", tag });
+      continue;
+    }
     if (text) tokens.push({ kind: "value", tag, value: decode(text) });
     else tokens.push({ kind: "open", tag });
   }
@@ -41,8 +44,13 @@ function tokenize(src: string): Token[] {
 }
 
 const decode = (s: string) =>
-  s.replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-    .replace(/&quot;/gi, '"').replace(/&apos;/gi, "'").replace(/&#38;/g, "&");
+  s
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'")
+    .replace(/&#38;/g, "&");
 
 export function parseOfx(text: string): OfxFile {
   const tokens = tokenize(text);
@@ -59,7 +67,11 @@ export function parseOfx(text: string): OfxFile {
   for (const t of tokens) {
     if (t.kind === "open") {
       if (t.tag === "STMTTRN") cur = {};
-      else if (t.tag === "LEDGERBAL") { inLedger = true; ledgerAmt = undefined; ledgerAsOf = undefined; }
+      else if (t.tag === "LEDGERBAL") {
+        inLedger = true;
+        ledgerAmt = undefined;
+        ledgerAsOf = undefined;
+      }
       continue;
     }
     if (t.kind === "close") {
@@ -74,7 +86,10 @@ export function parseOfx(text: string): OfxFile {
       continue;
     }
     // value token
-    if (cur) { cur[t.tag] = t.value; continue; }
+    if (cur) {
+      cur[t.tag] = t.value;
+      continue;
+    }
     if (inLedger) {
       if (t.tag === "BALAMT") ledgerAmt = t.value;
       if (t.tag === "DTASOF") ledgerAsOf = t.value;
@@ -95,7 +110,10 @@ function pushTxn(out: ParsedTxn[], f: Record<string, string>) {
   if (!date || !Number.isFinite(amount) || amount === 0) return;
   const name = (f["NAME"] || "").trim();
   const memo = (f["MEMO"] || "").trim();
-  const rawDescription = [name, memo && memo !== name ? memo : ""].filter(Boolean).join(" ") || f["TRNTYPE"] || "(no description)";
+  const rawDescription =
+    [name, memo && memo !== name ? memo : ""].filter(Boolean).join(" ") ||
+    f["TRNTYPE"] ||
+    "(no description)";
   out.push({
     date,
     rawDescription,

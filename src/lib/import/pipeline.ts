@@ -12,16 +12,16 @@ export interface StagedRow {
   date: string;
   rawDescription: string;
   merchant: string;
-  amount: number;          // signed: negative = money out
+  amount: number; // signed: negative = money out
   isCredit: boolean;
   sourceHash: string;
-  category: string;        // spending_category value, or "custom:<uuid>"
+  category: string; // spending_category value, or "custom:<uuid>"
   isFixed: boolean;
   memberId: string | null;
   status: RowStatus;
   confidence: Confidence;
   include: boolean;
-  note: string | null;     // why it was flagged
+  note: string | null; // why it was flagged
 }
 
 export interface MerchantRule {
@@ -43,8 +43,15 @@ export interface ExistingEntry {
 }
 
 const TRANSFER_KEYWORDS = [
-  "PAYMENT THANK YOU", "THANK YOU", "AUTOPAY", "ONLINE TRANSFER",
-  "CREDIT CARD PAYMENT", "EPAY", "CARD PAYMENT", "TRANSFER TO", "TRANSFER FROM",
+  "PAYMENT THANK YOU",
+  "THANK YOU",
+  "AUTOPAY",
+  "ONLINE TRANSFER",
+  "CREDIT CARD PAYMENT",
+  "EPAY",
+  "CARD PAYMENT",
+  "TRANSFER TO",
+  "TRANSFER FROM",
 ];
 
 /** Duplicate-proof fingerprint for a transaction. */
@@ -96,8 +103,15 @@ export function stageFile(
 }
 
 const CATEGORY_VALUES = [
-  "food", "coffee_snacks", "groceries", "gas_transportation",
-  "shopping", "entertainment", "bills", "travel", "other",
+  "food",
+  "coffee_snacks",
+  "groceries",
+  "gas_transportation",
+  "shopping",
+  "entertainment",
+  "bills",
+  "travel",
+  "other",
 ];
 
 function mapBankCategory(v: string | undefined): string | null {
@@ -140,13 +154,18 @@ export function categorizeRows(
       };
     }
     const partial = rules.find(
-      (r) => r.merchant_key.length >= 4 &&
-        (row.merchant.startsWith(r.merchant_key) || row.merchant.includes(r.merchant_key) || r.merchant_key.includes(row.merchant)),
+      (r) =>
+        r.merchant_key.length >= 4 &&
+        (row.merchant.startsWith(r.merchant_key) ||
+          row.merchant.includes(r.merchant_key) ||
+          r.merchant_key.includes(row.merchant)),
     );
     if (partial) {
       return {
         ...row,
-        category: partial.custom_category_id ? `custom:${partial.custom_category_id}` : partial.category,
+        category: partial.custom_category_id
+          ? `custom:${partial.custom_category_id}`
+          : partial.category,
         isFixed: partial.is_fixed,
         memberId: partial.member_id ?? fallbackMember,
         confidence: "partial" as Confidence,
@@ -155,7 +174,13 @@ export function categorizeRows(
     }
     const bank = mapBankCategory(bankCategories[row.id]);
     if (bank) {
-      return { ...row, category: bank, memberId: fallbackMember, confidence: "bank" as Confidence, status: "ready" as RowStatus };
+      return {
+        ...row,
+        category: bank,
+        memberId: fallbackMember,
+        confidence: "bank" as Confidence,
+        status: "ready" as RowStatus,
+      };
     }
     return { ...row, memberId: fallbackMember, status: "needs_category" as RowStatus };
   });
@@ -175,7 +200,8 @@ export function markDuplicates(rows: StagedRow[], existing: ExistingEntry[]): St
       return { ...r, status: "duplicate" as RowStatus, include: false, note: "Already imported" };
     }
     const near = prior.find(
-      (p) => p.merchant === r.merchant &&
+      (p) =>
+        p.merchant === r.merchant &&
         Math.abs(p.amount - Math.abs(r.amount)) < 0.01 &&
         daysBetween(p.date, r.date) <= 4,
     );
@@ -196,13 +222,15 @@ export function markTransfers(rows: StagedRow[]): StagedRow[] {
   const flagged = new Set<string>();
   for (let i = 0; i < rows.length; i++) {
     for (let j = i + 1; j < rows.length; j++) {
-      const a = rows[i], b = rows[j];
+      const a = rows[i],
+        b = rows[j];
       if (a.accountId === b.accountId) continue;
       if (Math.sign(a.amount) === Math.sign(b.amount)) continue;
       if (Math.abs(Math.abs(a.amount) - Math.abs(b.amount)) > 0.01) continue;
       if (daysBetween(a.date, b.date) > 3) continue;
       if (flagged.has(a.id) || flagged.has(b.id)) continue;
-      flagged.add(a.id); flagged.add(b.id);
+      flagged.add(a.id);
+      flagged.add(b.id);
     }
   }
   return rows.map((r) => {
@@ -213,7 +241,9 @@ export function markTransfers(rows: StagedRow[]): StagedRow[] {
       ...r,
       status: "transfer" as RowStatus,
       include: false,
-      note: flagged.has(r.id) ? "Matched an opposite entry in another account" : "Looks like an account transfer",
+      note: flagged.has(r.id)
+        ? "Matched an opposite entry in another account"
+        : "Looks like an account transfer",
     };
   });
 }
@@ -223,10 +253,17 @@ export const CREDIT_LABEL = "Statement credit";
 /** Build the spending_entries row for a staged row, matching the app's notes conventions. */
 export function toSpendingEntry(
   row: StagedRow,
-  ctx: { householdId: string; userId: string; batchId: string; timezone: string; categoryLabel: (v: string) => string; accountName: string },
+  ctx: {
+    householdId: string;
+    userId: string;
+    batchId: string;
+    timezone: string;
+    categoryLabel: (v: string) => string;
+    accountName: string;
+  },
 ) {
   const isCustom = row.category.startsWith("custom:");
-  const dbCategory = row.isCredit ? "other" : isCustom ? "other" : (row.category || "other");
+  const dbCategory = row.isCredit ? "other" : isCustom ? "other" : row.category || "other";
   const parts: string[] = [];
   if (row.isCredit) {
     parts.push(`[CREDIT] ${CREDIT_LABEL}`);
@@ -234,7 +271,8 @@ export function toSpendingEntry(
     if (row.isFixed) parts.push("[FIXED]");
     if (isCustom) parts.push(`[${ctx.categoryLabel(row.category)}]`);
   }
-  const notes = [parts.join(" ").trim(), row.rawDescription].filter(Boolean).join(" — ").trim() || null;
+  const notes =
+    [parts.join(" ").trim(), row.rawDescription].filter(Boolean).join(" — ").trim() || null;
   return {
     household_id: ctx.householdId,
     member_id: row.memberId,

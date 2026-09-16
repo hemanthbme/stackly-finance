@@ -32,30 +32,45 @@ const PROCESSOR_PREFIXES = [
 ];
 
 const STATE_CODES = new Set(
-  ("al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy dc").split(" "),
+  "al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma mi mn ms mo mt ne nv nh nj nm ny nc nd oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy dc".split(
+    " ",
+  ),
 );
 
 // Common city names that trail US card descriptors. Not bank-specific.
 const CITY_TOKENS = new Set(
-  ("new york los angeles san francisco san jose san diego san antonio santa clara santa monica "
-    + "chicago houston phoenix philadelphia dallas austin fort worth jacksonville columbus charlotte "
-    + "indianapolis seattle denver boston portland las vegas nashville memphis louisville baltimore "
-    + "milwaukee albuquerque tucson fresno sacramento mesa kansas city atlanta omaha raleigh miami "
-    + "oakland minneapolis tulsa arlington tampa honolulu anaheim aurora santa ana st louis pittsburgh "
-    + "cincinnati orlando irvine newark durham chandler lubbock scottsdale reno boise richmond spokane "
-    + "des moines montgomery modesto fayetteville shreveport tacoma oxnard fontana columbus sunnyvale "
-    + "mountain view palo alto cupertino fremont hayward berkeley pasadena burbank glendale").split(" "),
+  (
+    "new york los angeles san francisco san jose san diego san antonio santa clara santa monica " +
+    "chicago houston phoenix philadelphia dallas austin fort worth jacksonville columbus charlotte " +
+    "indianapolis seattle denver boston portland las vegas nashville memphis louisville baltimore " +
+    "milwaukee albuquerque tucson fresno sacramento mesa kansas city atlanta omaha raleigh miami " +
+    "oakland minneapolis tulsa arlington tampa honolulu anaheim aurora santa ana st louis pittsburgh " +
+    "cincinnati orlando irvine newark durham chandler lubbock scottsdale reno boise richmond spokane " +
+    "des moines montgomery modesto fayetteville shreveport tacoma oxnard fontana columbus sunnyvale " +
+    "mountain view palo alto cupertino fremont hayward berkeley pasadena burbank glendale"
+  ).split(" "),
 );
 
 const CITY_PHRASES = [
-  "new york", "los angeles", "san francisco", "san jose", "san diego", "san antonio",
-  "santa clara", "santa monica", "santa ana", "las vegas", "kansas city", "fort worth",
-  "st louis", "des moines", "mountain view", "palo alto",
+  "new york",
+  "los angeles",
+  "san francisco",
+  "san jose",
+  "san diego",
+  "san antonio",
+  "santa clara",
+  "santa monica",
+  "santa ana",
+  "las vegas",
+  "kansas city",
+  "fort worth",
+  "st louis",
+  "des moines",
+  "mountain view",
+  "palo alto",
 ];
 
-const TRAILING_NOISE = new Set([
-  "usa", "us", "ca", "online", "inc", "llc", "co", "corp", "the",
-]);
+const TRAILING_NOISE = new Set(["usa", "us", "ca", "online", "inc", "llc", "co", "corp", "the"]);
 
 /** Produce a stable merchant key from a raw statement description. */
 export function merchantKey(raw: string): string {
@@ -78,7 +93,10 @@ export function merchantKey(raw: string): string {
   // standalone digit runs of 3+
   s = s.replace(/\b\d{3,}\b/g, " ");
   // punctuation
-  s = s.replace(/[^a-z0-9 &]/gi, " ").replace(/\s+/g, " ").trim();
+  s = s
+    .replace(/[^a-z0-9 &]/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 
   // trailing state codes / noise words
   let parts = s.split(" ").filter(Boolean);
@@ -92,9 +110,15 @@ export function merchantKey(raw: string): string {
   for (let pass = 0; pass < 3; pass++) {
     const lower = parts.map((x) => x.toLowerCase());
     const tail2 = lower.slice(-2).join(" ");
-    if (parts.length > 3 && CITY_PHRASES.includes(tail2)) { parts = parts.slice(0, -2); continue; }
+    if (parts.length > 3 && CITY_PHRASES.includes(tail2)) {
+      parts = parts.slice(0, -2);
+      continue;
+    }
     const tail1 = lower[lower.length - 1];
-    if (parts.length > 2 && CITY_TOKENS.has(tail1)) { parts = parts.slice(0, -1); continue; }
+    if (parts.length > 2 && CITY_TOKENS.has(tail1)) {
+      parts = parts.slice(0, -1);
+      continue;
+    }
     break;
   }
 
@@ -112,9 +136,18 @@ export function parseAmount(v: unknown): number | null {
   let s = String(v).trim();
   if (!s) return null;
   let neg = false;
-  if (/^\(.*\)$/.test(s)) { neg = true; s = s.slice(1, -1); }
-  if (/^-/.test(s)) { neg = true; s = s.slice(1); }
-  if (/-$/.test(s)) { neg = true; s = s.slice(0, -1); }
+  if (/^\(.*\)$/.test(s)) {
+    neg = true;
+    s = s.slice(1, -1);
+  }
+  if (/^-/.test(s)) {
+    neg = true;
+    s = s.slice(1);
+  }
+  if (/-$/.test(s)) {
+    neg = true;
+    s = s.slice(0, -1);
+  }
   s = s.replace(/[^0-9.,]/g, "");
   if (!s) return null;
   // decide decimal separator
@@ -159,13 +192,23 @@ export function parseDate(v: unknown, order: DateOrder = "mdy"): string | null {
 
   m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})/);
   if (m) {
-    let a = +m[1], b = +m[2];
+    let a = +m[1],
+      b = +m[2];
     let y = +m[3];
     if (y < 100) y += y < 70 ? 2000 : 1900;
     let month: number, day: number;
-    if (order === "dmy") { day = a; month = b; }
-    else { month = a; day = b; }
-    if (month > 12 && day <= 12) { const t = month; month = day; day = t; }
+    if (order === "dmy") {
+      day = a;
+      month = b;
+    } else {
+      month = a;
+      day = b;
+    }
+    if (month > 12 && day <= 12) {
+      const t = month;
+      month = day;
+      day = t;
+    }
     if (month < 1 || month > 12 || day < 1 || day > 31) return null;
     return toISO(y, month, day);
   }

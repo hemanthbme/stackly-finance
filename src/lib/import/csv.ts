@@ -1,7 +1,11 @@
 import Papa from "papaparse";
 import * as XLSX from "xlsx";
 import {
-  parseAmount, parseDate, detectDateOrder, type DateOrder, type ParsedTxn,
+  parseAmount,
+  parseDate,
+  detectDateOrder,
+  type DateOrder,
+  type ParsedTxn,
 } from "./normalize";
 
 export interface ColumnMap {
@@ -25,7 +29,12 @@ export interface SheetData {
 /** Stable fingerprint of a header row. */
 export function fingerprintHeaders(headers: string[]): string {
   const norm = headers
-    .map((h) => String(h ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").trim())
+    .map((h) =>
+      String(h ?? "")
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, "")
+        .trim(),
+    )
     .filter(Boolean)
     .join("|");
   // djb2
@@ -46,8 +55,11 @@ export async function readTabularFile(file: File): Promise<SheetData> {
     const matrix = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, raw: true, defval: "" });
     const headerIdx = matrix.findIndex((r) => r.filter((c) => String(c ?? "").trim()).length >= 2);
     if (headerIdx < 0) return { headers: [], rows: [], fingerprint: "" };
-    headers = (matrix[headerIdx] as unknown[]).map((c, i) => String(c ?? "").trim() || `Column ${i + 1}`);
-    rows = matrix.slice(headerIdx + 1)
+    headers = (matrix[headerIdx] as unknown[]).map(
+      (c, i) => String(c ?? "").trim() || `Column ${i + 1}`,
+    );
+    rows = matrix
+      .slice(headerIdx + 1)
       .filter((r) => r.some((c) => String(c ?? "").trim() !== ""))
       .map((r) => Object.fromEntries(headers.map((h, i) => [h, (r as unknown[])[i] ?? ""])));
   } else {
@@ -58,7 +70,8 @@ export async function readTabularFile(file: File): Promise<SheetData> {
     const headerIdx = matrix.findIndex((r) => r.filter((c) => String(c ?? "").trim()).length >= 2);
     if (headerIdx < 0) return { headers: [], rows: [], fingerprint: "" };
     headers = matrix[headerIdx].map((c, i) => String(c ?? "").trim() || `Column ${i + 1}`);
-    rows = matrix.slice(headerIdx + 1)
+    rows = matrix
+      .slice(headerIdx + 1)
       .filter((r) => r.some((c) => String(c ?? "").trim() !== ""))
       .map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ""])));
   }
@@ -79,13 +92,21 @@ export function inferColumnMap(data: SheetData): ColumnMap {
     const nums = nonEmpty.map((v) => parseAmount(v)).filter((v) => v !== null) as number[];
     const decimals = nums.filter((n) => !Number.isInteger(n)).length;
     const negatives = nums.filter((n) => n < 0).length;
-    const avgLen = nonEmpty.length ? nonEmpty.reduce((a: number, v) => a + String(v).length, 0) / nonEmpty.length : 0;
+    const avgLen = nonEmpty.length
+      ? nonEmpty.reduce((a: number, v) => a + String(v).length, 0) / nonEmpty.length
+      : 0;
     const uniq = new Set(nonEmpty.map((v) => String(v))).size;
     return {
-      name: h, lower: h.toLowerCase(), count: nonEmpty.length, total: vals.length,
+      name: h,
+      lower: h.toLowerCase(),
+      count: nonEmpty.length,
+      total: vals.length,
       dateRatio: nonEmpty.length ? dates / nonEmpty.length : 0,
       numRatio: nonEmpty.length ? nums.length / nonEmpty.length : 0,
-      nums, decimals, negatives, avgLen,
+      nums,
+      decimals,
+      negatives,
+      avgLen,
       uniqRatio: nonEmpty.length ? uniq / nonEmpty.length : 0,
     };
   });
@@ -99,10 +120,12 @@ export function inferColumnMap(data: SheetData): ColumnMap {
   const numeric = stats.filter((s) => s.numRatio > 0.8 && s.count > 0 && s.name !== date?.name);
 
   // debit/credit pair: two numeric columns where exactly one is populated per row
-  let debit: string | null = null, credit: string | null = null;
+  let debit: string | null = null,
+    credit: string | null = null;
   for (let i = 0; i < numeric.length; i++) {
     for (let j = i + 1; j < numeric.length; j++) {
-      const a = numeric[i], b = numeric[j];
+      const a = numeric[i],
+        b = numeric[j];
       const check = rows.slice(0, 60);
       if (!check.length) continue;
       const exclusive = check.filter((r) => {
@@ -113,8 +136,13 @@ export function inferColumnMap(data: SheetData): ColumnMap {
       if (exclusive / check.length > 0.85) {
         const aDebit = /debit|withdraw|payment|out|spent/.test(a.lower);
         const bDebit = /debit|withdraw|payment|out|spent/.test(b.lower);
-        if (bDebit && !aDebit) { debit = b.name; credit = a.name; }
-        else { debit = a.name; credit = b.name; }
+        if (bDebit && !aDebit) {
+          debit = b.name;
+          credit = a.name;
+        } else {
+          debit = a.name;
+          credit = b.name;
+        }
         break;
       }
     }
@@ -123,7 +151,14 @@ export function inferColumnMap(data: SheetData): ColumnMap {
 
   const balance =
     named(/balance/)?.name ??
-    numeric.find((s) => s.count / Math.max(1, s.total) > 0.95 && s.decimals > 0 && s.negatives === 0 && s.name !== debit && s.name !== credit)?.name ??
+    numeric.find(
+      (s) =>
+        s.count / Math.max(1, s.total) > 0.95 &&
+        s.decimals > 0 &&
+        s.negatives === 0 &&
+        s.name !== debit &&
+        s.name !== credit,
+    )?.name ??
     null;
 
   const amount = debit
@@ -131,14 +166,17 @@ export function inferColumnMap(data: SheetData): ColumnMap {
     : (named(/^amount$|amount|value|debit\/credit/)?.name ??
       numeric
         .filter((s) => s.name !== balance)
-        .sort((a, b) => (b.decimals + (b.negatives > 0 ? 20 : 0)) - (a.decimals + (a.negatives > 0 ? 20 : 0)))[0]?.name ??
+        .sort(
+          (a, b) =>
+            b.decimals + (b.negatives > 0 ? 20 : 0) - (a.decimals + (a.negatives > 0 ? 20 : 0)),
+        )[0]?.name ??
       null);
 
   const description =
     named(/description|payee|merchant|name|memo|details|particulars/)?.name ??
     stats
       .filter((s) => s.numRatio < 0.5 && s.dateRatio < 0.5)
-      .sort((a, b) => (b.avgLen * (0.5 + b.uniqRatio)) - (a.avgLen * (0.5 + a.uniqRatio)))[0]?.name ??
+      .sort((a, b) => b.avgLen * (0.5 + b.uniqRatio) - a.avgLen * (0.5 + a.uniqRatio))[0]?.name ??
     null;
 
   const category = named(/category|type of transaction|classification/)?.name ?? null;
@@ -185,9 +223,12 @@ export function parseTabular(data: SheetData, opts: CsvParseOptions): ParsedTxn[
     }
     if (amount === null || amount === 0) continue;
 
-    const rawDescription = String((map.description ? r[map.description] : "") ?? "").trim() || "(no description)";
-    const balance = map.balance ? parseAmount(r[map.balance]) ?? undefined : undefined;
-    const bankCategory = map.category ? String(r[map.category] ?? "").trim() || undefined : undefined;
+    const rawDescription =
+      String((map.description ? r[map.description] : "") ?? "").trim() || "(no description)";
+    const balance = map.balance ? (parseAmount(r[map.balance]) ?? undefined) : undefined;
+    const bankCategory = map.category
+      ? String(r[map.category] ?? "").trim() || undefined
+      : undefined;
 
     out.push({ date, rawDescription, amount, balance, bankCategory });
   }
