@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import {
   LayoutDashboard, CalendarRange, Wallet, Users, BarChart3, FileBarChart,
   PiggyBank, Settings, LogOut, Menu, X, ChevronDown, PlusCircle, Plug, HelpCircle,
-  Sun, Moon, Monitor,
+  Sun, Moon, Monitor, UploadCloud, Tags,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useHousehold } from "@/lib/household-context";
@@ -32,6 +32,8 @@ const NAV = [
   { to: "/connected", label: "Connected", icon: Plug },
   { to: "/members", label: "Members", icon: Users },
   { to: "/budget", label: "Daily Budget", icon: PiggyBank },
+  { to: "/import", label: "Statement Import", icon: UploadCloud },
+  { to: "/merchant-rules", label: "Merchant Rules", icon: Tags },
   { to: "/monthly", label: "Monthly Summary", icon: BarChart3 },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
   { to: "/reports", label: "Reports", icon: FileBarChart },

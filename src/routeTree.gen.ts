@@ -22,8 +22,10 @@ import { Route as AppWeeklyRouteImport } from './routes/_app.weekly'
 import { Route as AppSettingsRouteImport } from './routes/_app.settings'
 import { Route as AppReportsRouteImport } from './routes/_app.reports'
 import { Route as AppMonthlyRouteImport } from './routes/_app.monthly'
+import { Route as AppMerchantRulesRouteImport } from './routes/_app.merchant-rules'
 import { Route as AppMembersRouteImport } from './routes/_app.members'
 import { Route as AppInboxRouteImport } from './routes/_app.inbox'
+import { Route as AppImportRouteImport } from './routes/_app.import'
 import { Route as AppHelpRouteImport } from './routes/_app.help'
 import { Route as AppDashboardRouteImport } from './routes/_app.dashboard'
 import { Route as AppConnectedRouteImport } from './routes/_app.connected'
@@ -95,6 +97,11 @@ const AppMonthlyRoute = AppMonthlyRouteImport.update({
   path: '/monthly',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMerchantRulesRoute = AppMerchantRulesRouteImport.update({
+  id: '/merchant-rules',
+  path: '/merchant-rules',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMembersRoute = AppMembersRouteImport.update({
   id: '/members',
   path: '/members',
@@ -103,6 +110,11 @@ const AppMembersRoute = AppMembersRouteImport.update({
 const AppInboxRoute = AppInboxRouteImport.update({
   id: '/inbox',
   path: '/inbox',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppImportRoute = AppImportRouteImport.update({
+  id: '/import',
+  path: '/import',
   getParentRoute: () => AppRoute,
 } as any)
 const AppHelpRoute = AppHelpRouteImport.update({
@@ -150,8 +162,10 @@ export interface FileRoutesByFullPath {
   '/connected': typeof AppConnectedRoute
   '/dashboard': typeof AppDashboardRoute
   '/help': typeof AppHelpRoute
+  '/import': typeof AppImportRoute
   '/inbox': typeof AppInboxRoute
   '/members': typeof AppMembersRoute
+  '/merchant-rules': typeof AppMerchantRulesRoute
   '/monthly': typeof AppMonthlyRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
@@ -172,8 +186,10 @@ export interface FileRoutesByTo {
   '/connected': typeof AppConnectedRoute
   '/dashboard': typeof AppDashboardRoute
   '/help': typeof AppHelpRoute
+  '/import': typeof AppImportRoute
   '/inbox': typeof AppInboxRoute
   '/members': typeof AppMembersRoute
+  '/merchant-rules': typeof AppMerchantRulesRoute
   '/monthly': typeof AppMonthlyRoute
   '/reports': typeof AppReportsRoute
   '/settings': typeof AppSettingsRoute
@@ -196,8 +212,10 @@ export interface FileRoutesById {
   '/_app/connected': typeof AppConnectedRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/help': typeof AppHelpRoute
+  '/_app/import': typeof AppImportRoute
   '/_app/inbox': typeof AppInboxRoute
   '/_app/members': typeof AppMembersRoute
+  '/_app/merchant-rules': typeof AppMerchantRulesRoute
   '/_app/monthly': typeof AppMonthlyRoute
   '/_app/reports': typeof AppReportsRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -220,8 +238,10 @@ export interface FileRouteTypes {
     | '/connected'
     | '/dashboard'
     | '/help'
+    | '/import'
     | '/inbox'
     | '/members'
+    | '/merchant-rules'
     | '/monthly'
     | '/reports'
     | '/settings'
@@ -242,8 +262,10 @@ export interface FileRouteTypes {
     | '/connected'
     | '/dashboard'
     | '/help'
+    | '/import'
     | '/inbox'
     | '/members'
+    | '/merchant-rules'
     | '/monthly'
     | '/reports'
     | '/settings'
@@ -265,8 +287,10 @@ export interface FileRouteTypes {
     | '/_app/connected'
     | '/_app/dashboard'
     | '/_app/help'
+    | '/_app/import'
     | '/_app/inbox'
     | '/_app/members'
+    | '/_app/merchant-rules'
     | '/_app/monthly'
     | '/_app/reports'
     | '/_app/settings'
@@ -379,6 +403,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMonthlyRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/merchant-rules': {
+      id: '/_app/merchant-rules'
+      path: '/merchant-rules'
+      fullPath: '/merchant-rules'
+      preLoaderRoute: typeof AppMerchantRulesRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/members': {
       id: '/_app/members'
       path: '/members'
@@ -391,6 +422,13 @@ declare module '@tanstack/react-router' {
       path: '/inbox'
       fullPath: '/inbox'
       preLoaderRoute: typeof AppInboxRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/import': {
+      id: '/_app/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof AppImportRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/help': {
@@ -445,8 +483,10 @@ interface AppRouteChildren {
   AppConnectedRoute: typeof AppConnectedRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppHelpRoute: typeof AppHelpRoute
+  AppImportRoute: typeof AppImportRoute
   AppInboxRoute: typeof AppInboxRoute
   AppMembersRoute: typeof AppMembersRoute
+  AppMerchantRulesRoute: typeof AppMerchantRulesRoute
   AppMonthlyRoute: typeof AppMonthlyRoute
   AppReportsRoute: typeof AppReportsRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -460,8 +500,10 @@ const AppRouteChildren: AppRouteChildren = {
   AppConnectedRoute: AppConnectedRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppHelpRoute: AppHelpRoute,
+  AppImportRoute: AppImportRoute,
   AppInboxRoute: AppInboxRoute,
   AppMembersRoute: AppMembersRoute,
+  AppMerchantRulesRoute: AppMerchantRulesRoute,
   AppMonthlyRoute: AppMonthlyRoute,
   AppReportsRoute: AppReportsRoute,
   AppSettingsRoute: AppSettingsRoute,
