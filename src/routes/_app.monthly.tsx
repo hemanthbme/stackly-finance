@@ -6,6 +6,14 @@ import { fmtMoney, isAsset, isLiability } from "@/lib/finance";
 import { TrendingDown, TrendingUp } from "lucide-react";
 
 export const Route = createFileRoute("/_app/monthly")({
+  head: () => ({ meta: [
+    { title: "Monthly — Stackly" },
+    { name: "description", content: "Monthly for your Stackly household finance account." },
+    { property: "og:title", content: "Monthly — Stackly" },
+    { property: "og:description", content: "Monthly for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (<RequireHousehold><MonthlyPage /></RequireHousehold>),
 });
 

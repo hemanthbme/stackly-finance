@@ -12,6 +12,14 @@ import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/_app/members")({
+  head: () => ({ meta: [
+    { title: "Members — Stackly" },
+    { name: "description", content: "Members for your Stackly household finance account." },
+    { property: "og:title", content: "Members — Stackly" },
+    { property: "og:description", content: "Members for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (<RequireHousehold><MembersPage /></RequireHousehold>),
 });
 

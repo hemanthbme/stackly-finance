@@ -9,6 +9,14 @@ import { toast } from "sonner";
 import { GoogleSignInButton, AuthDivider } from "@/components/GoogleSignInButton";
 
 export const Route = createFileRoute("/login")({
+  head: () => ({ meta: [
+    { title: "Login — Stackly" },
+    { name: "description", content: "Login for your Stackly household finance account." },
+    { property: "og:title", content: "Login — Stackly" },
+    { property: "og:description", content: "Login for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: Login,
 });
 

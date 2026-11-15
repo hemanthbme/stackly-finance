@@ -76,7 +76,7 @@ export interface AccountModel {
 }
 
 export function buildAccountModels(accounts: Account[], snapshots: Snapshot[]): AccountModel[] {
-  const eligible = accounts.filter((a) => a.include_in_net_worth && a.is_active);
+  const eligible = accounts.filter((a) => a.include_in_net_worth && a.is_active && a.category !== "fsa");
   return eligible.map((a) => {
     const rows = snapshots
       .filter((s) => s.account_id === a.id)

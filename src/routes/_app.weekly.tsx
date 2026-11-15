@@ -7,11 +7,21 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { CATEGORY_LABELS, fmtMoney, isLiability, signedBalance, weekEnding } from "@/lib/finance";
+import { CATEGORY_LABELS, fmtMoney, isLiability, signedBalance, weekEnding, accountLabel } from "@/lib/finance";
+import { rsuValue } from "@/lib/account-tracking";
+import { RsuSnapshotFields } from "@/components/RsuSnapshotFields";
 import { toast } from "sonner";
 import { Save, TrendingDown, TrendingUp, Minus } from "lucide-react";
 
 export const Route = createFileRoute("/_app/weekly")({
+  head: () => ({ meta: [
+    { title: "Weekly — Stackly" },
+    { name: "description", content: "Weekly for your Stackly household finance account." },
+    { property: "og:title", content: "Weekly — Stackly" },
+    { property: "og:description", content: "Weekly for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (<RequireHousehold><WeeklyPage /></RequireHousehold>),
 });
 
@@ -21,6 +31,7 @@ function WeeklyPage() {
   const { data: members } = useMembers();
   const [week, setWeek] = useState(weekEnding());
   const [values, setValues] = useState<Record<string, string>>({});
+  const [rsuFields, setRsuFields] = useState<Record<string, { shares: string; price: string }>>({});
   const [previous, setPrevious] = useState<Record<string, { balance: number; week_ending: string }>>({});
   const [saving, setSaving] = useState(false);
 
@@ -28,18 +39,28 @@ function WeeklyPage() {
     (async () => {
       if (!active) return;
       const [{ data: thisWeek }, { data: prior }] = await Promise.all([
-        supabase.from("weekly_snapshots").select("account_id,balance")
+        supabase.from("weekly_snapshots").select("account_id,balance,share_count,share_price")
           .eq("household_id", active.id).eq("week_ending", week),
-        supabase.from("weekly_snapshots").select("account_id,balance,week_ending")
+        supabase.from("weekly_snapshots").select("account_id,balance,week_ending,share_count,share_price")
           .eq("household_id", active.id).lt("week_ending", week)
           .order("week_ending", { ascending: false }),
       ]);
       const next: Record<string, string> = {};
+      const nextRsu: Record<string, { shares: string; price: string }> = {};
       for (const a of accounts) {
         const found = (thisWeek ?? []).find((s: any) => s.account_id === a.id);
         next[a.id] = found ? String(found.balance) : "";
+        if (a.category === "rsu") {
+          const source = found ?? (prior ?? []).find((s) => s.account_id === a.id);
+          const shares = source?.share_count == null ? "" : String(source.share_count);
+          const price = source?.share_price == null ? "" : String(source.share_price);
+          nextRsu[a.id] = { shares, price };
+          const value = rsuValue(shares, price);
+          next[a.id] = value === null ? "" : String(value);
+        }
       }
       setValues(next);
+      setRsuFields(nextRsu);
 
       const prevMap: Record<string, { balance: number; week_ending: string }> = {};
       for (const row of (prior ?? []) as any[]) {
@@ -63,6 +84,10 @@ function WeeklyPage() {
 
   const save = async () => {
     if (!active) return;
+    for (const a of accounts.filter((a) => a.category === "rsu")) {
+      const fields = rsuFields[a.id];
+      if (!fields || rsuValue(fields.shares, fields.price) === null) return toast.error(`Enter non-negative shares and price for ${accountLabel(a)}`);
+    }
     setSaving(true);
     const rows = accounts
       .filter((a) => values[a.id] !== undefined && values[a.id] !== "")
@@ -71,6 +96,7 @@ function WeeklyPage() {
         account_id: a.id,
         week_ending: week,
         balance: Math.abs(Number(values[a.id])), // store positive; sign applied via category
+        ...(a.category === "rsu" ? { share_count: Number(rsuFields[a.id]?.shares), share_price: Number(rsuFields[a.id]?.price) } : {}),
       }));
     if (rows.length === 0) { setSaving(false); return toast.error("Enter at least one balance"); }
     const { error } = await supabase.from("weekly_snapshots").upsert(rows, { onConflict: "account_id,week_ending" });
@@ -100,6 +126,12 @@ function WeeklyPage() {
     }, 0),
     [accounts, values]
   );
+
+  const rsuInputs = (id: string, suffix: string) => <RsuSnapshotFields id={`${id}-${suffix}`} shares={rsuFields[id]?.shares ?? ""} price={rsuFields[id]?.price ?? ""} onChange={(shares, price) => {
+    setRsuFields((s) => ({ ...s, [id]: { shares, price } }));
+    const balance = rsuValue(shares, price);
+    setValues((s) => ({ ...s, [id]: balance === null ? "" : String(balance) }));
+  }} />;
 
   return (
     <div className="space-y-6">
@@ -146,12 +178,12 @@ function WeeklyPage() {
                     return (
                       <tr key={a.id} className="border-t border-border">
                         <td className="px-4 py-2 font-medium">
-                          {a.name}
+                          {accountLabel(a)}
                           {liab && <span className="ml-2 rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-destructive">Liability</span>}
                         </td>
                         <td className="px-4 py-2 text-xs text-muted-foreground">{CATEGORY_LABELS[a.category]}</td>
                         <td className="px-4 py-2">
-                          <Input
+                          {a.category === "rsu" ? rsuInputs(a.id, "desktop") : <Input
                             inputMode="decimal"
                             value={v}
                             onChange={(e) => setValues((s) => ({ ...s, [a.id]: e.target.value }))}
@@ -159,7 +191,7 @@ function WeeklyPage() {
                             className={hasCurrent && prev && rawDiff !== null
                               ? goodDirection ? "border-success/60" : rawDiff === 0 ? "" : "border-destructive/60"
                               : ""}
-                          />
+                          />}
                         </td>
                         <td className="px-4 py-2 text-xs">
                           {prev ? (
@@ -195,16 +227,16 @@ function WeeklyPage() {
                   return (
                     <div key={a.id} className="p-4 space-y-2">
                       <div className="flex items-center justify-between">
-                        <div className="font-medium">{a.name}</div>
+                        <div className="font-medium">{accountLabel(a)}</div>
                         {liab && <span className="rounded bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium uppercase text-destructive">Liability</span>}
                       </div>
                       <div className="text-xs text-muted-foreground">{CATEGORY_LABELS[a.category]}</div>
-                      <Input
+                      {a.category === "rsu" ? rsuInputs(a.id, "mobile") : <Input
                         inputMode="decimal"
                         value={v}
                         onChange={(e) => setValues((s) => ({ ...s, [a.id]: e.target.value }))}
                         placeholder={prev ? String(prev.balance) : "0.00"}
-                      />
+                      />}
                       {prev && (
                         <div className="text-xs">
                           <span className="text-muted-foreground">Last: {fmtMoney(prev.balance)}</span>

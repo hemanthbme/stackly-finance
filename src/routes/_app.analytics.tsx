@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { RequireHousehold } from "@/components/RequireHousehold";
 import { useAccounts, useSnapshots } from "@/lib/data-hooks";
-import { CATEGORY_LABELS, CASH_CATEGORIES, INVESTMENT_CATEGORIES, RETIREMENT_CATEGORIES, fmtMoney, isAsset, isLiability, type AccountCategory } from "@/lib/finance";
+import { accountLabel, CATEGORY_LABELS, CASH_CATEGORIES, INVESTMENT_CATEGORIES, RETIREMENT_CATEGORIES, fmtMoney, isAsset, isLiability, type AccountCategory } from "@/lib/finance";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ResponsiveContainer, LineChart, Line, AreaChart, Area, BarChart, Bar, ComposedChart, ReferenceLine, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import { useHousehold } from "@/lib/household-context";
@@ -12,6 +12,14 @@ import { todayInTz } from "@/lib/tz";
 import { NetWorthProjection } from "@/components/NetWorthProjection";
 
 export const Route = createFileRoute("/_app/analytics")({
+  head: () => ({ meta: [
+    { title: "Analytics — Stackly" },
+    { name: "description", content: "Analytics for your Stackly household finance account." },
+    { property: "og:title", content: "Analytics — Stackly" },
+    { property: "og:description", content: "Analytics for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (<RequireHousehold><AnalyticsPage /></RequireHousehold>),
 });
 
@@ -168,7 +176,7 @@ function AnalyticsPage() {
     : view === "assets" ? [{ key: "assets", name: "Assets", color: "oklch(0.74 0.17 160)" }]
     : view === "liabilities" ? [{ key: "liabilities", name: "Liabilities", color: "oklch(0.65 0.24 20)" }]
     : view === "category" ? [{ key: "category", name: CATEGORY_LABELS[categoryFilter], color: "oklch(0.72 0.21 290)" }]
-    : [{ key: "account", name: accounts.find((a) => a.id === accountId)?.name ?? "Account", color: "oklch(0.82 0.16 80)" }];
+    : [{ key: "account", name: (() => { const a = accounts.find((a) => a.id === accountId); return a ? accountLabel(a) : "Account"; })(), color: "oklch(0.82 0.16 80)" }];
 
   const last = series[series.length - 1];
   const prev = series[series.length - 2];
@@ -204,7 +212,7 @@ function AnalyticsPage() {
         {view === "account" && (
           <Select value={accountId} onValueChange={setAccountId}>
             <SelectTrigger className="w-64"><SelectValue placeholder="Pick an account" /></SelectTrigger>
-            <SelectContent>{accounts.map((a) => <SelectItem key={a.id} value={a.id}>{a.name}</SelectItem>)}</SelectContent>
+            <SelectContent>{accounts.map((a) => <SelectItem key={a.id} value={a.id}>{accountLabel(a)}</SelectItem>)}</SelectContent>
           </Select>
         )}
         <div className="flex rounded-lg border border-border overflow-hidden">

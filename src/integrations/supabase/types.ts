@@ -27,6 +27,8 @@ export type Database = {
           member_id: string | null
           name: string
           ownership: Database["public"]["Enums"]["ownership_type"]
+          ticker: string | null
+          use_by_date: string | null
         }
         Insert: {
           category: Database["public"]["Enums"]["account_category"]
@@ -40,6 +42,8 @@ export type Database = {
           member_id?: string | null
           name: string
           ownership?: Database["public"]["Enums"]["ownership_type"]
+          ticker?: string | null
+          use_by_date?: string | null
         }
         Update: {
           category?: Database["public"]["Enums"]["account_category"]
@@ -53,6 +57,8 @@ export type Database = {
           member_id?: string | null
           name?: string
           ownership?: Database["public"]["Enums"]["ownership_type"]
+          ticker?: string | null
+          use_by_date?: string | null
         }
         Relationships: [
           {
@@ -843,6 +849,8 @@ export type Database = {
           id: string
           notes: string | null
           payment: number | null
+          share_count: number | null
+          share_price: number | null
           week_ending: string
         }
         Insert: {
@@ -855,6 +863,8 @@ export type Database = {
           id?: string
           notes?: string | null
           payment?: number | null
+          share_count?: number | null
+          share_price?: number | null
           week_ending: string
         }
         Update: {
@@ -867,6 +877,8 @@ export type Database = {
           id?: string
           notes?: string | null
           payment?: number | null
+          share_count?: number | null
+          share_price?: number | null
           week_ending?: string
         }
         Relationships: [
@@ -953,6 +965,8 @@ export type Database = {
         | "personal_loan"
         | "other_asset"
         | "other_liability"
+        | "fsa"
+        | "rsu"
       budget_period: "daily" | "weekly" | "monthly"
       budget_type: "individual" | "combined"
       invite_status: "pending" | "accepted" | "revoked" | "expired"
@@ -1109,6 +1123,8 @@ export const Constants = {
         "personal_loan",
         "other_asset",
         "other_liability",
+        "fsa",
+        "rsu",
       ],
       budget_period: ["daily", "weekly", "monthly"],
       budget_type: ["individual", "combined"],

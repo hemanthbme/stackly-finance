@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import { UploadCloud, ShieldCheck, Undo2, FileText, Loader2, Sparkles, Link2 } from "lucide-react";
-import { SPENDING_CATEGORIES, fmtMoneyExact } from "@/lib/finance";
+import { accountLabel, SPENDING_CATEGORIES, fmtMoneyExact } from "@/lib/finance";
 import {
   readTabularFile,
   inferColumnMap,
@@ -43,6 +43,14 @@ import {
 } from "@/lib/import/pipeline";
 
 export const Route = createFileRoute("/_app/import")({
+  head: () => ({ meta: [
+    { title: "Import — Stackly" },
+    { name: "description", content: "Import for your Stackly household finance account." },
+    { property: "og:title", content: "Import — Stackly" },
+    { property: "og:description", content: "Import for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (
     <RequireHousehold>
       <ImportPage />
@@ -764,7 +772,7 @@ function MappingCard({
   onCancel,
 }: {
   pending: Pending;
-  accounts: { id: string; name: string }[];
+  accounts: ReturnType<typeof useAccounts>["data"];
   members: { id: string; name: string }[];
   onChange: (patch: Partial<Pending>) => void;
   onConfirm: () => void;
@@ -832,7 +840,7 @@ function MappingCard({
             <SelectContent>
               {accounts.map((a) => (
                 <SelectItem key={a.id} value={a.id}>
-                  {a.name}
+                  {accountLabel(a)}
                 </SelectItem>
               ))}
             </SelectContent>

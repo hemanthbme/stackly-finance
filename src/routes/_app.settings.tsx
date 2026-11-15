@@ -15,6 +15,14 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { COMMON_TIMEZONES, browserTz } from "@/lib/tz";
 
 export const Route = createFileRoute("/_app/settings")({
+  head: () => ({ meta: [
+    { title: "Settings — Stackly" },
+    { name: "description", content: "Settings for your Stackly household finance account." },
+    { property: "og:title", content: "Settings — Stackly" },
+    { property: "og:description", content: "Settings for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (<RequireHousehold><SettingsPage /></RequireHousehold>),
 });
 

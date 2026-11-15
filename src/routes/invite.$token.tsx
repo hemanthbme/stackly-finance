@@ -6,6 +6,14 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/invite/$token")({
+  head: () => ({ meta: [
+    { title: "Household Invitation — Stackly" },
+    { name: "description", content: "Household Invitation for your Stackly household finance account." },
+    { property: "og:title", content: "Household Invitation — Stackly" },
+    { property: "og:description", content: "Household Invitation for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: InvitePage,
 });
 

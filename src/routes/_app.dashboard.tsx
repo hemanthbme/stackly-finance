@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { RequireHousehold } from "@/components/RequireHousehold";
 import { StatCard } from "@/components/StatCard";
+import { FsaCards } from "@/components/FsaCards";
 import { useAccounts, useLatestBalances, useMembers, useSnapshots } from "@/lib/data-hooks";
 import { CASH_CATEGORIES, INVESTMENT_CATEGORIES, RETIREMENT_CATEGORIES, fmtMoney, isAsset, isLiability, pctChange } from "@/lib/finance";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -27,6 +28,14 @@ const isCreditEntry = (s: { notes: string | null }) =>
   s.notes?.startsWith("[CREDIT]") ?? false;
 
 export const Route = createFileRoute("/_app/dashboard")({
+  head: () => ({ meta: [
+    { title: "Dashboard — Stackly" },
+    { name: "description", content: "Dashboard for your Stackly household finance account." },
+    { property: "og:title", content: "Dashboard — Stackly" },
+    { property: "og:description", content: "Dashboard for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (<RequireHousehold><DashboardPage /></RequireHousehold>),
 });
 
@@ -167,6 +176,7 @@ function DashboardView({ accounts, snapshots }: { accounts: ReturnType<typeof us
         )}
       </div>
 
+      <FsaCards accounts={accounts} balances={balances} />
       <DailyBudgetSummary />
       <GoalsSection net={net} assets={assets} debt={debt} />
     </div>

@@ -5,11 +5,19 @@ import { useAccounts, useLatestBalances, useMembers, useSnapshots } from "@/lib/
 import { useHousehold } from "@/lib/household-context";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { CATEGORY_LABELS, fmtMoney, isAsset, isLiability, SPENDING_CATEGORIES } from "@/lib/finance";
+import { accountLabel, CATEGORY_LABELS, fmtMoney, isAsset, isLiability, SPENDING_CATEGORIES } from "@/lib/finance";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/reports")({
+  head: () => ({ meta: [
+    { title: "Reports — Stackly" },
+    { name: "description", content: "Reports for your Stackly household finance account." },
+    { property: "og:title", content: "Reports — Stackly" },
+    { property: "og:description", content: "Reports for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (<RequireHousehold><ReportsPage /></RequireHousehold>),
 });
 
@@ -45,7 +53,7 @@ function ReportsPage() {
       for (const s of [...snapshots].sort((a, b) => a.week_ending.localeCompare(b.week_ending))) {
         const a = accounts.find((x) => x.id === s.account_id); if (!a) continue;
         const owner = members.find((m) => m.id === a.member_id)?.name ?? (a.ownership === "joint" ? "Joint" : "—");
-        rows.push([s.week_ending, a.name, CATEGORY_LABELS[a.category], owner, s.balance, s.contribution || 0, s.payment || 0]);
+        rows.push([s.week_ending, accountLabel(a), CATEGORY_LABELS[a.category], owner, s.balance, s.contribution || 0, s.payment || 0]);
       }
       return rows;
     };
@@ -53,7 +61,7 @@ function ReportsPage() {
       const rows: (string | number)[][] = [["Account", "Category", "Owner", "Latest Balance", "Include in NW"]];
       for (const a of accounts) {
         const owner = members.find((m) => m.id === a.member_id)?.name ?? (a.ownership === "joint" ? "Joint" : "—");
-        rows.push([a.name, CATEGORY_LABELS[a.category], owner, balances.get(a.id)?.current ?? 0, a.include_in_net_worth ? "Yes" : "No"]);
+        rows.push([accountLabel(a), CATEGORY_LABELS[a.category], owner, balances.get(a.id)?.current ?? 0, a.include_in_net_worth ? "Yes" : "No"]);
       }
       return rows;
     };
@@ -61,7 +69,7 @@ function ReportsPage() {
       const rows: (string | number)[][] = [["Account", "Category", "Owner", "Balance"]];
       for (const a of accounts.filter((a) => isLiability(a.category))) {
         const owner = members.find((m) => m.id === a.member_id)?.name ?? "—";
-        rows.push([a.name, CATEGORY_LABELS[a.category], owner, balances.get(a.id)?.current ?? 0]);
+        rows.push([accountLabel(a), CATEGORY_LABELS[a.category], owner, balances.get(a.id)?.current ?? 0]);
       }
       return rows;
     };
@@ -69,7 +77,7 @@ function ReportsPage() {
       const rows: (string | number)[][] = [["Account", "Category", "Owner", "Balance"]];
       for (const a of accounts.filter((a) => isAsset(a.category))) {
         const owner = members.find((m) => m.id === a.member_id)?.name ?? "—";
-        rows.push([a.name, CATEGORY_LABELS[a.category], owner, balances.get(a.id)?.current ?? 0]);
+        rows.push([accountLabel(a), CATEGORY_LABELS[a.category], owner, balances.get(a.id)?.current ?? 0]);
       }
       return rows;
     };

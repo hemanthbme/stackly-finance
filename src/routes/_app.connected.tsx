@@ -9,6 +9,14 @@ import { Banknote, Link2, Plug, Trash2, ShieldCheck } from "lucide-react";
 import { fmtMoney } from "@/lib/finance";
 
 export const Route = createFileRoute("/_app/connected")({
+  head: () => ({ meta: [
+    { title: "Connected — Stackly" },
+    { name: "description", content: "Connected for your Stackly household finance account." },
+    { property: "og:title", content: "Connected — Stackly" },
+    { property: "og:description", content: "Connected for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (<RequireHousehold><ConnectedPage /></RequireHousehold>),
 });
 

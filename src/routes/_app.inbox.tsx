@@ -12,6 +12,14 @@ import { cn } from "@/lib/utils";
 const ADMIN_EMAIL = "your@email.com";
 
 export const Route = createFileRoute("/_app/inbox")({
+  head: () => ({ meta: [
+    { title: "Inbox — Stackly" },
+    { name: "description", content: "Inbox for your Stackly household finance account." },
+    { property: "og:title", content: "Inbox — Stackly" },
+    { property: "og:description", content: "Inbox for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: InboxPage,
 });
 

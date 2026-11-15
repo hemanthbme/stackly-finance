@@ -5,6 +5,14 @@ import { Button } from "@/components/ui/button";
 import { ArrowRight, BarChart3, Wallet, TrendingUp, Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/")({
+  head: () => ({ meta: [
+    { title: "Household finance — Stackly" },
+    { name: "description", content: "Household finance for your Stackly household finance account." },
+    { property: "og:title", content: "Household finance — Stackly" },
+    { property: "og:description", content: "Household finance for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: Landing,
 });
 

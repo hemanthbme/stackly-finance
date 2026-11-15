@@ -8,10 +8,12 @@ export interface Account {
   id: string; household_id: string; member_id: string | null; name: string;
   category: AccountCategory; ownership: "individual" | "joint"; institution: string | null;
   include_in_net_worth: boolean; is_active: boolean;
+  ticker?: string | null; use_by_date?: string | null;
 }
 export interface Snapshot {
   id: string; household_id: string; account_id: string; week_ending: string;
   balance: number; contribution: number | null; payment: number | null; notes: string | null;
+  share_count?: number | null; share_price?: number | null;
 }
 
 export function useMembers() {

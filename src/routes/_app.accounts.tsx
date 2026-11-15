@@ -13,10 +13,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Pencil, Plus, Trash2 } from "lucide-react";
-import { CATEGORY_LABELS, type AccountCategory, isAsset } from "@/lib/finance";
+import { CATEGORY_LABELS, type AccountCategory, isAsset, accountLabel } from "@/lib/finance";
+import { defaultFsaDeadline } from "@/lib/account-tracking";
 import { Badge } from "@/components/ui/badge";
 
 export const Route = createFileRoute("/_app/accounts")({
+  head: () => ({ meta: [
+    { title: "Accounts — Stackly" },
+    { name: "description", content: "Accounts for your Stackly household finance account." },
+    { property: "og:title", content: "Accounts — Stackly" },
+    { property: "og:description", content: "Accounts for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (<RequireHousehold><AccountsPage /></RequireHousehold>),
 });
 
@@ -33,9 +42,13 @@ function AccountsPage() {
   const [ownership, setOwnership] = useState<"individual" | "joint">("individual");
   const [institution, setInstitution] = useState("");
   const [include, setInclude] = useState(true);
+  const [ticker, setTicker] = useState("");
+  const [useByDate, setUseByDate] = useState(defaultFsaDeadline(String(new Date().getFullYear())));
 
   const add = async () => {
     if (!name.trim() || !active) return;
+    if (category === "rsu" && !ticker.trim()) return toast.error("Enter a ticker symbol");
+    if (category === "fsa" && !useByDate) return toast.error("Enter a use by date");
     const { error } = await supabase.from("accounts").insert({
       household_id: active.id,
       name: name.trim(),
@@ -44,6 +57,8 @@ function AccountsPage() {
       ownership,
       institution: institution.trim() || null,
       include_in_net_worth: include,
+      ticker: category === "rsu" ? ticker.trim().toUpperCase() : null,
+      use_by_date: category === "fsa" ? useByDate : null,
     });
     if (error) return toast.error(error.message);
     toast.success("Account added");
@@ -75,7 +90,8 @@ function AccountsPage() {
               ownership={ownership} setOwnership={setOwnership}
               institution={institution} setInstitution={setInstitution}
               include={include} setInclude={setInclude}
-              members={members}
+              ticker={ticker} setTicker={setTicker} useByDate={useByDate} setUseByDate={setUseByDate}
+          members={members}
             />
             <DialogFooter><Button onClick={add} className="bg-gradient-primary">Add account</Button></DialogFooter>
           </DialogContent>
@@ -99,7 +115,7 @@ function AccountsPage() {
               return (
                 <tr key={a.id} className="border-t border-border">
                   <td className="px-4 py-3">
-                    <div className="font-medium">{a.name}</div>
+                    <div className="font-medium">{accountLabel(a)}</div>
                     {a.institution && <div className="text-xs text-muted-foreground">{a.institution}</div>}
                   </td>
                   <td className="px-4 py-3">
@@ -133,12 +149,14 @@ interface AccountFormFieldsProps {
   ownership: "individual" | "joint"; setOwnership: (v: "individual" | "joint") => void;
   institution: string; setInstitution: (v: string) => void;
   include: boolean; setInclude: (v: boolean) => void;
+  ticker: string; setTicker: (v: string) => void;
+  useByDate: string; setUseByDate: (v: string) => void;
   members: Member[];
 }
 
 function AccountFormFields({
   name, setName, category, setCategory, memberId, setMemberId,
-  ownership, setOwnership, institution, setInstitution, include, setInclude, members,
+  ownership, setOwnership, institution, setInstitution, include, setInclude, members, ticker, setTicker, useByDate, setUseByDate,
 }: AccountFormFieldsProps) {
   return (
     <div className="grid gap-3">
@@ -172,6 +190,8 @@ function AccountFormFields({
         </div>
         <div className="space-y-1.5"><Label>Institution</Label><Input value={institution} onChange={(e) => setInstitution(e.target.value)} placeholder="optional" /></div>
       </div>
+      {category === "rsu" && <div className="space-y-1.5"><Label htmlFor="account-ticker">Ticker symbol</Label><Input id="account-ticker" required value={ticker} onChange={(e) => setTicker(e.target.value.toUpperCase())} placeholder="e.g. AAPL" /></div>}
+      {category === "fsa" && <div className="space-y-1.5"><Label htmlFor="account-deadline">Use by date</Label><Input id="account-deadline" required type="date" value={useByDate} onChange={(e) => setUseByDate(e.target.value)} /></div>}
       <div className="flex items-center justify-between rounded-lg border border-border bg-muted/30 p-3">
         <div><Label>Include in net worth</Label><div className="text-xs text-muted-foreground">Toggle off to track without affecting totals</div></div>
         <Switch checked={include} onCheckedChange={setInclude} />
@@ -189,10 +209,14 @@ function EditDialog({ account, members, onSaved }: { account: Account; members: 
   const [institution, setInstitution] = useState(account.institution ?? "");
   const [include, setInclude] = useState(account.include_in_net_worth);
   const [saving, setSaving] = useState(false);
+  const [ticker, setTicker] = useState(account.ticker ?? "");
+  const [useByDate, setUseByDate] = useState(account.use_by_date ?? defaultFsaDeadline(String(new Date().getFullYear())));
 
   useEffect(() => {
     if (open) {
       setName(account.name);
+      setTicker(account.ticker ?? "");
+      setUseByDate(account.use_by_date ?? defaultFsaDeadline(String(new Date().getFullYear())));
       setCategory(account.category);
       setMemberId(account.member_id ?? "");
       setOwnership(account.ownership);
@@ -202,6 +226,8 @@ function EditDialog({ account, members, onSaved }: { account: Account; members: 
   }, [open, account]);
 
   const save = async () => {
+    if (category === "rsu" && !ticker.trim()) return toast.error("Enter a ticker symbol");
+    if (category === "fsa" && !useByDate) return toast.error("Enter a use by date");
     setSaving(true);
     const { error } = await supabase.from("accounts").update({
       name: name.trim(),
@@ -210,6 +236,8 @@ function EditDialog({ account, members, onSaved }: { account: Account; members: 
       ownership,
       institution: institution.trim() || null,
       include_in_net_worth: include,
+      ticker: category === "rsu" ? ticker.trim().toUpperCase() : null,
+      use_by_date: category === "fsa" ? useByDate : null,
     }).eq("id", account.id);
     setSaving(false);
     if (error) return toast.error(error.message);
@@ -221,7 +249,7 @@ function EditDialog({ account, members, onSaved }: { account: Account; members: 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="icon" variant="ghost"><Pencil className="h-4 w-4" /></Button>
+        <Button aria-label={`Edit ${accountLabel(account)}`} size="icon" variant="ghost"><Pencil className="h-4 w-4" /></Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader><DialogTitle>Edit account</DialogTitle></DialogHeader>
@@ -232,6 +260,7 @@ function EditDialog({ account, members, onSaved }: { account: Account; members: 
           ownership={ownership} setOwnership={setOwnership}
           institution={institution} setInstitution={setInstitution}
           include={include} setInclude={setInclude}
+          ticker={ticker} setTicker={setTicker} useByDate={useByDate} setUseByDate={setUseByDate}
           members={members}
         />
         <DialogFooter>

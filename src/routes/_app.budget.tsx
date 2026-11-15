@@ -42,6 +42,14 @@ const CHART_TOOLTIP_STYLE = {
 };
 
 export const Route = createFileRoute("/_app/budget")({
+  head: () => ({ meta: [
+    { title: "Budget — Stackly" },
+    { name: "description", content: "Budget for your Stackly household finance account." },
+    { property: "og:title", content: "Budget — Stackly" },
+    { property: "og:description", content: "Budget for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (<RequireHousehold><BudgetPage /></RequireHousehold>),
 });
 

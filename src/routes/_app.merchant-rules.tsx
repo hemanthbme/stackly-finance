@@ -19,6 +19,14 @@ import { Trash2, Tags } from "lucide-react";
 import { SPENDING_CATEGORIES } from "@/lib/finance";
 
 export const Route = createFileRoute("/_app/merchant-rules")({
+  head: () => ({ meta: [
+    { title: "Merchant Rules — Stackly" },
+    { name: "description", content: "Merchant Rules for your Stackly household finance account." },
+    { property: "og:title", content: "Merchant Rules — Stackly" },
+    { property: "og:description", content: "Merchant Rules for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: () => (
     <RequireHousehold>
       <MerchantRulesPage />

@@ -5,6 +5,10 @@ export const Route = createFileRoute("/privacy")({
     meta: [
       { title: "Privacy Policy — Stackly" },
       { name: "description", content: "How Stackly protects your financial data and respects your privacy." },
+      { property: "og:title", content: "Privacy Policy — Stackly" },
+      { property: "og:description", content: "How Stackly protects your financial data and respects your privacy." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: PrivacyPage,

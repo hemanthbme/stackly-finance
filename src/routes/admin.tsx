@@ -6,6 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/admin")({
+  head: () => ({ meta: [
+    { title: "Admin — Stackly" },
+    { name: "description", content: "Admin for your Stackly household finance account." },
+    { property: "og:title", content: "Admin — Stackly" },
+    { property: "og:description", content: "Admin for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: AdminPage,
 });
 

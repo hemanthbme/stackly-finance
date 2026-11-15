@@ -1,6 +1,6 @@
 export type AccountCategory =
   | "checking" | "savings" | "credit_card" | "retirement_401k" | "brokerage" | "ira"
-  | "car_loan" | "mortgage" | "student_loan" | "personal_loan" | "other_asset" | "other_liability";
+  | "car_loan" | "mortgage" | "student_loan" | "personal_loan" | "other_asset" | "other_liability" | "fsa" | "rsu";
 
 export const CATEGORY_LABELS: Record<AccountCategory, string> = {
   checking: "Checking",
@@ -15,15 +15,20 @@ export const CATEGORY_LABELS: Record<AccountCategory, string> = {
   personal_loan: "Personal Loan",
   other_asset: "Other Asset",
   other_liability: "Other Liability",
+  fsa: "FSA",
+  rsu: "RSU",
 };
 
-export const ASSET_CATEGORIES: AccountCategory[] = ["checking","savings","retirement_401k","brokerage","ira","other_asset"];
+export const ASSET_CATEGORIES: AccountCategory[] = ["checking","savings","retirement_401k","brokerage","ira","other_asset","fsa","rsu"];
 export const LIABILITY_CATEGORIES: AccountCategory[] = ["credit_card","car_loan","mortgage","student_loan","personal_loan","other_liability"];
 export const CASH_CATEGORIES: AccountCategory[] = ["checking","savings"];
-export const INVESTMENT_CATEGORIES: AccountCategory[] = ["brokerage"];
+export const INVESTMENT_CATEGORIES: AccountCategory[] = ["brokerage", "rsu"];
 export const RETIREMENT_CATEGORIES: AccountCategory[] = ["retirement_401k","ira"];
 
 export const isAsset = (c: AccountCategory) => ASSET_CATEGORIES.includes(c);
+export function accountLabel(account: { name: string; category: AccountCategory; ticker?: string | null }): string {
+  return account.category === "rsu" && account.ticker ? `${account.name} (${account.ticker})` : account.name;
+}
 export const isLiability = (c: AccountCategory) => LIABILITY_CATEGORIES.includes(c);
 export const accountType = (c: AccountCategory): "asset" | "liability" =>
   isAsset(c) ? "asset" : "liability";

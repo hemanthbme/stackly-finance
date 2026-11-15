@@ -11,6 +11,14 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/_app/help")({
+  head: () => ({ meta: [
+    { title: "Help — Stackly" },
+    { name: "description", content: "Help for your Stackly household finance account." },
+    { property: "og:title", content: "Help — Stackly" },
+    { property: "og:description", content: "Help for your Stackly household finance account." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: HelpPage,
 });
 

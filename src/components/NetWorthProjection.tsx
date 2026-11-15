@@ -75,7 +75,7 @@ export function NetWorthProjection({
     return weeks.map((w) => {
       let net = 0;
       for (const a of accounts) {
-        if (!a.include_in_net_worth || !a.is_active) continue;
+        if (!a.include_in_net_worth || !a.is_active || a.category === "fsa") continue;
         const upTo = snapshots.filter((s) => s.account_id === a.id && s.week_ending <= w);
         const lastRow = upTo[upTo.length - 1];
         if (!lastRow) continue;
