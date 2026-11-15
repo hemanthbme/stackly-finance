@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { RequireHousehold } from "@/components/RequireHousehold";
 import { useAccounts, useMembers } from "@/lib/data-hooks";
 import { useHousehold } from "@/lib/household-context";
@@ -11,7 +12,9 @@ import { CATEGORY_LABELS, fmtMoney, isLiability, signedBalance, weekEnding, acco
 import { rsuValue } from "@/lib/account-tracking";
 import { RsuSnapshotFields } from "@/components/RsuSnapshotFields";
 import { toast } from "sonner";
-import { Save, TrendingDown, TrendingUp, Minus } from "lucide-react";
+import { Save, TrendingDown, TrendingUp, Minus, RefreshCw } from "lucide-react";
+import { plaidBalanceSync } from "@/lib/plaid.functions";
+import { buildPlaidPrefill, readingAge, isStaleReading, type ConnectedReading } from "@/lib/plaid";
 
 export const Route = createFileRoute("/_app/weekly")({
   head: () => ({ meta: [
@@ -34,6 +37,11 @@ function WeeklyPage() {
   const [rsuFields, setRsuFields] = useState<Record<string, { shares: string; price: string }>>({});
   const [previous, setPrevious] = useState<Record<string, { balance: number; week_ending: string }>>({});
   const [saving, setSaving] = useState(false);
+  const [filling, setFilling] = useState(false);
+  const [readingTimes, setReadingTimes] = useState<Record<string, string>>({});
+  const syncBalances = useServerFn(plaidBalanceSync);
+  const entryContext = useRef({ householdId: active?.id, week });
+  entryContext.current = { householdId: active?.id, week };
 
   useEffect(() => {
     (async () => {
@@ -61,6 +69,7 @@ function WeeklyPage() {
       }
       setValues(next);
       setRsuFields(nextRsu);
+      setReadingTimes({});
 
       const prevMap: Record<string, { balance: number; week_ending: string }> = {};
       for (const row of (prior ?? []) as any[]) {
@@ -71,6 +80,40 @@ function WeeklyPage() {
       setPrevious(prevMap);
     })();
   }, [week, active?.id, accounts]);
+
+  const fillConnected = async () => {
+    if (!active) return;
+    const householdId = active.id;
+    const selectedWeek = week;
+    setFilling(true);
+    try {
+      const { data: institutions, error } = await supabase.from("connected_institutions")
+        .select("id,status").eq("household_id", householdId).neq("status", "removed");
+      if (error) throw error;
+      if (!institutions?.length) { toast.info("No connected banks yet"); return; }
+      const readings: ConnectedReading[] = [];
+      let failures = 0;
+      for (const institution of institutions) {
+        try {
+          const result = await syncBalances({ data: { householdId, institutionId: institution.id } });
+          readings.push(...result.readings);
+          if (result.status !== "success") failures++;
+        } catch { failures++; }
+      }
+      if (entryContext.current.householdId !== householdId || entryContext.current.week !== selectedWeek) return;
+      const prefill = buildPlaidPrefill(accounts, readings);
+      setValues((current) => ({ ...current, ...prefill.values }));
+      setReadingTimes(prefill.ages);
+      const count = Object.keys(prefill.ages).length;
+      toast[failures ? "warning" : "success"](`${count} balances filled${failures ? " · unavailable balances left blank" : ""}`);
+    } catch (error) { toast.error(error instanceof Error ? error.message : "Could not fetch balances"); }
+    finally { setFilling(false); }
+  };
+  const changeManualBalance = (id: string, value: string) => {
+    setValues((current) => ({ ...current, [id]: value }));
+    setReadingTimes((current) => { const next = { ...current }; delete next[id]; return next; });
+  };
+  const ageLabel = (id: string) => readingTimes[id] ? <p className={`mt-1 text-xs ${isStaleReading(readingTimes[id]) ? "text-warning" : "text-muted-foreground"}`}>as of {readingAge(readingTimes[id])}{isStaleReading(readingTimes[id]) ? " · older than 24 hours" : ""}</p> : null;
 
   const grouped = useMemo(() => {
     const map = new Map<string, typeof accounts>();
@@ -96,6 +139,7 @@ function WeeklyPage() {
         account_id: a.id,
         week_ending: week,
         balance: Math.abs(Number(values[a.id])), // store positive; sign applied via category
+        source: readingTimes[a.id] ? "plaid" : "manual",
         ...(a.category === "rsu" ? { share_count: Number(rsuFields[a.id]?.shares), share_price: Number(rsuFields[a.id]?.price) } : {}),
       }));
     if (rows.length === 0) { setSaving(false); return toast.error("Enter at least one balance"); }
@@ -141,8 +185,9 @@ function WeeklyPage() {
           <p className="text-sm text-muted-foreground">Current financial snapshot for this week — just enter the latest balance for every account.</p>
         </div>
         <div className="flex items-end gap-3">
-          <div className="space-y-1.5"><Label>Week ending</Label><Input type="date" value={week} onChange={(e) => setWeek(e.target.value)} /></div>
-          <Button onClick={save} disabled={saving} className="bg-gradient-primary shadow-glow"><Save className="mr-1 h-4 w-4" />{saving ? "Saving…" : "Save snapshot"}</Button>
+          <div className="space-y-1.5"><Label>Week ending</Label><Input type="date" value={week} disabled={filling} onChange={(e) => setWeek(e.target.value)} /></div>
+          <Button variant="outline" onClick={fillConnected} disabled={filling || saving}><RefreshCw className="mr-1 h-4 w-4" />{filling ? "Fetching…" : "Fill from connected accounts"}</Button>
+          <Button onClick={save} disabled={saving || filling} className="bg-gradient-primary shadow-glow"><Save className="mr-1 h-4 w-4" />{saving ? "Saving…" : "Save snapshot"}</Button>
         </div>
       </div>
 
@@ -186,12 +231,13 @@ function WeeklyPage() {
                           {a.category === "rsu" ? rsuInputs(a.id, "desktop") : <Input
                             inputMode="decimal"
                             value={v}
-                            onChange={(e) => setValues((s) => ({ ...s, [a.id]: e.target.value }))}
+                            onChange={(e) => changeManualBalance(a.id, e.target.value)}
                             placeholder={prev ? String(prev.balance) : "0.00"}
                             className={hasCurrent && prev && rawDiff !== null
                               ? goodDirection ? "border-success/60" : rawDiff === 0 ? "" : "border-destructive/60"
                               : ""}
                           />}
+                          {ageLabel(a.id)}
                         </td>
                         <td className="px-4 py-2 text-xs">
                           {prev ? (
@@ -234,9 +280,10 @@ function WeeklyPage() {
                       {a.category === "rsu" ? rsuInputs(a.id, "mobile") : <Input
                         inputMode="decimal"
                         value={v}
-                        onChange={(e) => setValues((s) => ({ ...s, [a.id]: e.target.value }))}
+                        onChange={(e) => changeManualBalance(a.id, e.target.value)}
                         placeholder={prev ? String(prev.balance) : "0.00"}
                       />}
+                      {ageLabel(a.id)}
                       {prev && (
                         <div className="text-xs">
                           <span className="text-muted-foreground">Last: {fmtMoney(prev.balance)}</span>

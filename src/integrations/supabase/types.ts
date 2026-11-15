@@ -188,11 +188,25 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "connected_accounts_account_household_fk"
+            columns: ["account_id", "household_id"]
+            isOneToOne: false
+            referencedRelation: "accounts"
+            referencedColumns: ["id", "household_id"]
+          },
+          {
             foreignKeyName: "connected_accounts_account_id_fkey"
             columns: ["account_id"]
             isOneToOne: false
             referencedRelation: "accounts"
             referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "connected_accounts_institution_household_fk"
+            columns: ["institution_id", "household_id"]
+            isOneToOne: false
+            referencedRelation: "connected_institutions"
+            referencedColumns: ["id", "household_id"]
           },
           {
             foreignKeyName: "connected_accounts_institution_id_fkey"
@@ -208,11 +222,13 @@ export type Database = {
           access_token_ref: string | null
           created_at: string
           created_by: string
+          error_code: string | null
           household_id: string
           id: string
           institution_id: string | null
           institution_name: string
           last_synced_at: string | null
+          plaid_item_id: string | null
           provider: string
           status: string
         }
@@ -220,11 +236,13 @@ export type Database = {
           access_token_ref?: string | null
           created_at?: string
           created_by?: string
+          error_code?: string | null
           household_id: string
           id?: string
           institution_id?: string | null
           institution_name: string
           last_synced_at?: string | null
+          plaid_item_id?: string | null
           provider?: string
           status?: string
         }
@@ -232,11 +250,13 @@ export type Database = {
           access_token_ref?: string | null
           created_at?: string
           created_by?: string
+          error_code?: string | null
           household_id?: string
           id?: string
           institution_id?: string | null
           institution_name?: string
           last_synced_at?: string | null
+          plaid_item_id?: string | null
           provider?: string
           status?: string
         }
@@ -802,6 +822,60 @@ export type Database = {
         }
         Relationships: []
       }
+      sync_log: {
+        Row: {
+          accounts_synced: number
+          created_by: string
+          error_code: string | null
+          error_message: string | null
+          finished_at: string | null
+          household_id: string
+          id: string
+          institution_id: string
+          started_at: string
+          status: string
+        }
+        Insert: {
+          accounts_synced?: number
+          created_by: string
+          error_code?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          household_id: string
+          id?: string
+          institution_id: string
+          started_at?: string
+          status: string
+        }
+        Update: {
+          accounts_synced?: number
+          created_by?: string
+          error_code?: string | null
+          error_message?: string | null
+          finished_at?: string | null
+          household_id?: string
+          id?: string
+          institution_id?: string
+          started_at?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sync_log_household_id_fkey"
+            columns: ["household_id"]
+            isOneToOne: false
+            referencedRelation: "households"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sync_log_institution_id_household_id_fkey"
+            columns: ["institution_id", "household_id"]
+            isOneToOne: false
+            referencedRelation: "connected_institutions"
+            referencedColumns: ["id", "household_id"]
+          },
+        ]
+      }
       transaction_categories: {
         Row: {
           category_type: Database["public"]["Enums"]["txn_category_type"]
@@ -851,6 +925,7 @@ export type Database = {
           payment: number | null
           share_count: number | null
           share_price: number | null
+          source: string
           week_ending: string
         }
         Insert: {
@@ -865,6 +940,7 @@ export type Database = {
           payment?: number | null
           share_count?: number | null
           share_price?: number | null
+          source?: string
           week_ending: string
         }
         Update: {
@@ -879,6 +955,7 @@ export type Database = {
           payment?: number | null
           share_count?: number | null
           share_price?: number | null
+          source?: string
           week_ending?: string
         }
         Relationships: [
