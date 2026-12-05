@@ -30,6 +30,7 @@ export type Database = {
           ticker: string | null
           use_by_date: string | null
         }
+        ComputedFields: never
         Insert: {
           category: Database["public"]["Enums"]["account_category"]
           created_at?: string
@@ -92,6 +93,7 @@ export type Database = {
           period: Database["public"]["Enums"]["budget_period"]
           start_date: string
         }
+        ComputedFields: never
         Insert: {
           budget_type: Database["public"]["Enums"]["budget_type"]
           created_at?: string
@@ -154,6 +156,7 @@ export type Database = {
           subtype: string | null
           type: string | null
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           available_balance?: number | null
@@ -232,6 +235,7 @@ export type Database = {
           provider: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           access_token_ref?: string | null
           created_at?: string
@@ -272,6 +276,7 @@ export type Database = {
           target: number
           type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string
@@ -316,6 +321,7 @@ export type Database = {
           role: Database["public"]["Enums"]["member_role"]
           status: Database["public"]["Enums"]["invite_status"]
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           accepted_by?: string | null
@@ -362,6 +368,7 @@ export type Database = {
           role: Database["public"]["Enums"]["member_role"]
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           access_level?: string
           color?: string | null
@@ -405,6 +412,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by: string
@@ -437,6 +445,7 @@ export type Database = {
           statement_balance_date: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           created_at?: string
@@ -499,7 +508,7 @@ export type Database = {
         Row: {
           account_id: string | null
           amount_sign: string | null
-          column_map: Json
+          column_map: NonNullable<Json>
           created_at: string
           created_by: string
           date_format: string | null
@@ -510,10 +519,11 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           account_id?: string | null
           amount_sign?: string | null
-          column_map?: Json
+          column_map?: NonNullable<Json>
           created_at?: string
           created_by?: string
           date_format?: string | null
@@ -527,7 +537,7 @@ export type Database = {
         Update: {
           account_id?: string | null
           amount_sign?: string | null
-          column_map?: Json
+          column_map?: NonNullable<Json>
           created_at?: string
           created_by?: string
           date_format?: string | null
@@ -575,6 +585,7 @@ export type Database = {
           member_id: string | null
           merchant_key: string
         }
+        ComputedFields: never
         Insert: {
           category: Database["public"]["Enums"]["spending_category"]
           created_at?: string
@@ -636,6 +647,7 @@ export type Database = {
           user_timezone: string | null
           week_start: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -674,6 +686,7 @@ export type Database = {
           label: string
           member_id: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category?: string
@@ -732,6 +745,7 @@ export type Database = {
           spent_local_date: string | null
           user_timezone: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           category?: Database["public"]["Enums"]["spending_category"]
@@ -802,6 +816,7 @@ export type Database = {
           subject: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -835,6 +850,7 @@ export type Database = {
           started_at: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           accounts_synced?: number
           created_by: string
@@ -888,6 +904,7 @@ export type Database = {
           is_active: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           category_type?: Database["public"]["Enums"]["txn_category_type"]
           color?: string | null
@@ -928,6 +945,7 @@ export type Database = {
           source: string
           week_ending: string
         }
+        ComputedFields: never
         Insert: {
           account_id: string
           balance?: number
@@ -985,7 +1003,7 @@ export type Database = {
         Returns: string
       }
       admin_get_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           email: string
           last_active_at: string
@@ -994,7 +1012,7 @@ export type Database = {
         }[]
       }
       admin_user_summary: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           account_count: number
           activity_score: number
@@ -1023,10 +1041,10 @@ export type Database = {
           status: string
         }[]
       }
-      is_admin: { Args: never; Returns: boolean }
+      is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_household_member: { Args: { _household_id: string }; Returns: boolean }
       is_household_owner: { Args: { _household_id: string }; Returns: boolean }
-      seed_demo_household: { Args: never; Returns: string }
+      seed_demo_household: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {
       account_category:
