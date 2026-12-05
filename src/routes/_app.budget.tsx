@@ -18,6 +18,7 @@ import { Plus, Trash2, TrendingDown, TrendingUp, Pencil, Save, X, Tag, Search } 
 import { StatCard } from "@/components/StatCard";
 import { ForecastEngine } from "@/components/ForecastEngine";
 import { useProfile } from "@/lib/profile-context";
+import { deriveBudgetLimits, newestActiveCombinedDailyBudget, newestActiveIndividualBudgets, type BudgetSelection } from "@/lib/budgets";
 import { todayInTz, startOfWeekInTz, startOfMonthInTz } from "@/lib/tz";
 import {
   PieChart, Pie, Cell, Tooltip as RechartsTooltip, Label as RechartsLabel,
@@ -78,9 +79,8 @@ const CREDIT_CATEGORIES = [
 type Period = "daily" | "weekly" | "monthly";
 type BudgetType = "individual" | "combined";
 
-interface Budget {
-  id: string; name: string; budget_type: BudgetType; period: Period;
-  member_id: string | null; daily_limit: number; is_active: boolean;
+interface Budget extends BudgetSelection {
+  name: string;
 }
 interface Spending {
   id: string; member_id: string | null; amount: number; category: string;
@@ -201,7 +201,7 @@ function BudgetPage() {
   const loadAll = async () => {
     if (!active) return;
     const [b, s, c] = await Promise.all([
-      supabase.from("budgets").select("*").eq("household_id", active.id).order("created_at"),
+      supabase.from("budgets").select("*").eq("household_id", active.id).order("created_at", { ascending: false }),
       supabase.from("spending_entries").select("*").eq("household_id", active.id).order("spent_at", { ascending: false }),
       supabase.from("transaction_categories" as any).select("*").eq("household_id", active.id).order("name"),
     ]);
@@ -230,22 +230,64 @@ function BudgetPage() {
   const [bPeriod, setBPeriod] = useState<Period>("daily");
   const [bMember, setBMember] = useState("");
   const [bLimit, setBLimit] = useState("");
+  const [savingBudget, setSavingBudget] = useState(false);
+  const [dailyEditorOpen, setDailyEditorOpen] = useState(false);
+  const [dailyDraft, setDailyDraft] = useState("");
+  const [savingDaily, setSavingDaily] = useState(false);
+
+  const replaceBudget = async (budgetType: BudgetType, memberId: string | null, name: string, period: Period, limit: number) => {
+    if (!active) return false;
+    const { error } = await supabase.rpc("replace_budget", {
+      _household_id: active.id,
+      _name: name,
+      _budget_type: budgetType,
+      _member_id: memberId,
+      _period: period,
+      _daily_limit: limit,
+    } as any);
+    if (error) {
+      toast.error(error.message);
+      return false;
+    }
+    return true;
+  };
+
   const addBudget = async () => {
     if (!active || !bName.trim() || !bLimit) return;
     const limit = Number(bLimit);
-    const rows: any[] = [];
+    if (!Number.isFinite(limit) || limit <= 0) return toast.error("Enter a budget greater than zero");
+    const memberId = bMember || (members[0]?.id ?? null);
+    if ((bType === "individual" || bType === "both") && !memberId) return toast.error("Add a household member first");
+
+    setSavingBudget(true);
+    let saved = true;
     if (bType === "combined" || bType === "both") {
-      rows.push({ household_id: active.id, name: bName.trim(), budget_type: "combined", period: bPeriod, member_id: null, daily_limit: limit });
+      saved = await replaceBudget("combined", null, bName.trim(), bPeriod, limit);
     }
-    if (bType === "individual" || bType === "both") {
-      const m = bMember || (members[0]?.id ?? null);
-      if (!m) return toast.error("Add a household member first");
-      rows.push({ household_id: active.id, name: bName.trim(), budget_type: "individual", period: bPeriod, member_id: m, daily_limit: limit });
+    if (saved && (bType === "individual" || bType === "both")) {
+      saved = await replaceBudget("individual", memberId, bName.trim(), bPeriod, limit);
     }
-    const { error } = await supabase.from("budgets").insert(rows);
-    if (error) return toast.error(error.message);
-    setBName(""); setBLimit(""); setBMember(""); setOpenBudget(false); loadAll();
-    toast.success("Budget created");
+    setSavingBudget(false);
+
+    if (!saved) {
+      await loadAll();
+      return;
+    }
+    setBName(""); setBLimit(""); setBMember(""); setOpenBudget(false);
+    await loadAll();
+    toast.success("Budget saved");
+  };
+
+  const saveDailyBudget = async () => {
+    const limit = Number(dailyDraft);
+    if (!Number.isFinite(limit) || limit <= 0) return toast.error("Enter a daily budget greater than zero");
+    setSavingDaily(true);
+    const saved = await replaceBudget("combined", null, combinedDaily?.name || "Daily budget", "daily", limit);
+    setSavingDaily(false);
+    if (!saved) return;
+    setDailyEditorOpen(false);
+    await loadAll();
+    toast.success("Daily budget updated");
   };
 
   // ----- Spending form -----
@@ -406,10 +448,10 @@ function BudgetPage() {
   const totalMonth = totalVariableMonth;
   void totalFixedToday; void totalFixedWeek; void totalCreditsWeek;
 
-  const combinedDaily = budgets.find((b) => b.budget_type === "combined" && b.period === "daily" && b.is_active);
+  const combinedDaily = newestActiveCombinedDailyBudget(budgets);
 
   const hasCombined = !!combinedDaily;
-  const individualBudgets = budgets.filter((b) => b.budget_type === "individual" && b.is_active);
+  const individualBudgets = newestActiveIndividualBudgets(budgets);
   const hasIndividual = individualBudgets.length > 0;
 
   const mode: "combined" | "individual" | "both" | "none" =
@@ -421,9 +463,10 @@ function BudgetPage() {
   const showIndividualCards = mode === "individual" || mode === "both";
 
   // Single variable daily rate — weekly and monthly roll up from this
-  const variableDailyLimit = combinedDaily?.daily_limit ?? 0;
-  const variableWeeklyLimit = variableDailyLimit * 7;
-  const variableMonthlyLimit = variableDailyLimit * 31;
+  const budgetLimits = deriveBudgetLimits(combinedDaily?.daily_limit ?? 0);
+  const variableDailyLimit = budgetLimits.daily;
+  const variableWeeklyLimit = budgetLimits.weekly;
+  const variableMonthlyLimit = budgetLimits.monthly;
 
   const dailyLimit = variableDailyLimit;
   const weeklyLimit = variableWeeklyLimit;
@@ -790,7 +833,7 @@ function BudgetPage() {
                   </div>
                 )}
               </div>
-              <DialogFooter><Button onClick={addBudget} className="bg-gradient-primary">Create</Button></DialogFooter>
+              <DialogFooter><Button onClick={addBudget} disabled={savingBudget} className="bg-gradient-primary">{savingBudget ? "Saving…" : "Save budget"}</Button></DialogFooter>
             </DialogContent>
           </Dialog>
 
@@ -996,6 +1039,72 @@ function BudgetPage() {
 
         {/* OVERVIEW */}
         <TabsContent value="overview" className="space-y-6">
+          <div className="rounded-2xl border border-primary/30 bg-card p-5 shadow-card">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <h2 className="font-display text-lg font-semibold">Daily budget</h2>
+                {combinedDaily ? (
+                  <>
+                    <div className="mt-1 font-display text-4xl font-bold text-primary">{fmtMoneyExact(variableDailyLimit)}</div>
+                    <p className="mt-1 text-sm text-muted-foreground">
+                      = {fmtMoneyExact(variableWeeklyLimit)} per week <span className="mx-2">·</span> {fmtMoneyExact(variableMonthlyLimit)} per month
+                    </p>
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Set {new Date(combinedDaily.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: tz })}
+                    </p>
+                  </>
+                ) : (
+                  <p className="mt-2 text-sm text-muted-foreground">No daily budget set</p>
+                )}
+              </div>
+              {!dailyEditorOpen && (
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setDailyDraft(combinedDaily ? String(combinedDaily.daily_limit) : "");
+                    setDailyEditorOpen(true);
+                  }}
+                >
+                  <Pencil className="mr-1 h-4 w-4" />{combinedDaily ? "Edit" : "Set daily budget"}
+                </Button>
+              )}
+            </div>
+
+            {dailyEditorOpen && (
+              <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-border pt-4">
+                <div className="min-w-44 flex-1 space-y-1.5">
+                  <Label htmlFor="daily-budget-limit">Daily limit ($)</Label>
+                  <Input
+                    id="daily-budget-limit"
+                    type="number"
+                    min="0.01"
+                    step="0.01"
+                    inputMode="decimal"
+                    value={dailyDraft}
+                    onChange={(event) => setDailyDraft(event.target.value)}
+                    autoFocus
+                  />
+                </div>
+                <Button onClick={saveDailyBudget} disabled={savingDaily} className="bg-gradient-primary">
+                  <Save className="mr-1 h-4 w-4" />{savingDaily ? "Saving…" : "Save"}
+                </Button>
+                <Button variant="ghost" onClick={() => setDailyEditorOpen(false)} disabled={savingDaily}>
+                  <X className="mr-1 h-4 w-4" />Cancel
+                </Button>
+              </div>
+            )}
+
+            {individualBudgets.length > 0 && (
+              <div className="mt-4 space-y-1 border-t border-border pt-3 text-sm text-muted-foreground">
+                {individualBudgets.map((budget) => (
+                  <div key={budget.id}>
+                    Individual · {members.find((member) => member.id === budget.member_id)?.name ?? "Member"}: {fmtMoneyExact(budget.daily_limit)} {budget.period}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           {showCombinedCards && (
             <>
               {/* Section A — Variable spending trackers */}

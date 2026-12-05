@@ -1044,6 +1044,17 @@ export type Database = {
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_household_member: { Args: { _household_id: string }; Returns: boolean }
       is_household_owner: { Args: { _household_id: string }; Returns: boolean }
+      replace_budget: {
+        Args: {
+          _budget_type: Database["public"]["Enums"]["budget_type"]
+          _daily_limit: number
+          _household_id: string
+          _member_id: string
+          _name: string
+          _period: Database["public"]["Enums"]["budget_period"]
+        }
+        Returns: string
+      }
       seed_demo_household: { Args: Record<PropertyKey, never>; Returns: string }
     }
     Enums: {

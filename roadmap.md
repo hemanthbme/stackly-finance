@@ -1,3 +1,9 @@
+# Daily budget reliability
+- [x] Deactivate stale duplicate budgets and add an atomic owner-only replacement operation.
+- [ ] Make all active-budget readers deterministic and route all budget saves through replacement.
+- [ ] Add the prominent daily-budget editor with derived limits, set date, and individual-budget details.
+- [ ] Test save/replacement rules and verify the UI and unaffected financial records.
+
 # Plaid sandbox connectivity
 - [x] Add AES-GCM encrypted, server-only token storage and household-scoped schema; do not use or probe Vault.
 - [x] Add Sandbox server functions, optional mapping, sync logging, and reviewed weekly prefill without changing financial readers.

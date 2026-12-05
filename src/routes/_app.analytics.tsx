@@ -10,6 +10,7 @@ import { useProfile } from "@/lib/profile-context";
 import { supabase } from "@/integrations/supabase/client";
 import { todayInTz } from "@/lib/tz";
 import { NetWorthProjection } from "@/components/NetWorthProjection";
+import { newestActiveCombinedDailyBudget } from "@/lib/budgets";
 
 export const Route = createFileRoute("/_app/analytics")({
   head: () => ({ meta: [
@@ -136,9 +137,9 @@ function AnalyticsPage() {
     (async () => {
       const [entriesRes, budgetRes] = await Promise.all([
         supabase.from("spending_entries").select("amount,spent_at,spent_local_date,notes").eq("household_id", active.id),
-        supabase.from("budgets").select("daily_limit,budget_type,period,is_active").eq("household_id", active.id),
+        supabase.from("budgets").select("id,daily_limit,budget_type,period,member_id,is_active,created_at").eq("household_id", active.id).order("created_at", { ascending: false }),
       ]);
-      const b = (budgetRes.data ?? []).find((x: any) => x.budget_type === "combined" && x.period === "daily" && x.is_active);
+      const b = newestActiveCombinedDailyBudget(budgetRes.data ?? []);
       const dailyLimit = b ? Number(b.daily_limit) : 0;
       const entries = entriesRes.data ?? [];
 

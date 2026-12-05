@@ -15,6 +15,13 @@
       "when": 1794722639779,
       "tag": "0001_plaid_sandbox_encrypted_connectivity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796434869778,
+      "tag": "0002_fix_active_budget_replacement",
+      "breakpoints": true
     }
   ]
 }

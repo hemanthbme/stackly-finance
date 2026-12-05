@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { deriveBudgetLimits, newestActiveCombinedDailyBudget } from "@/lib/budgets";
 
 const isFixedEntry = (s: { notes: string | null }) =>
   s.notes?.startsWith("[FIXED]") ?? false;
@@ -396,11 +397,11 @@ function DailyBudgetSummary() {
       if (!active) return;
       setLoading(true);
       const [budgetsRes, entriesRes] = await Promise.all([
-        supabase.from("budgets").select("daily_limit,budget_type,period,is_active").eq("household_id", active.id),
+        supabase.from("budgets").select("id,daily_limit,budget_type,period,member_id,is_active,created_at").eq("household_id", active.id).order("created_at", { ascending: false }),
         supabase.from("spending_entries").select("amount,spent_at,spent_local_date,notes").eq("household_id", active.id),
       ]);
       if (cancelled) return;
-      const b = (budgetsRes.data ?? []).find((x: any) => x.budget_type === "combined" && x.period === "daily" && x.is_active);
+      const b = newestActiveCombinedDailyBudget(budgetsRes.data ?? []);
       setLimit(b ? Number(b.daily_limit) : 0);
       setEntries((entriesRes.data ?? []).map((e: any) => ({
         amount: Number(e.amount),
@@ -423,9 +424,10 @@ function DailyBudgetSummary() {
   const weekStart = wkStartD.toISOString().slice(0, 10);
   const monthStart = today.slice(0, 7) + "-01";
 
-  const variableDailyLimit = limit;
-  const variableWeeklyLimit = variableDailyLimit * 7;
-  const variableMonthlyLimit = variableDailyLimit * 31;
+  const budgetLimits = deriveBudgetLimits(limit);
+  const variableDailyLimit = budgetLimits.daily;
+  const variableWeeklyLimit = budgetLimits.weekly;
+  const variableMonthlyLimit = budgetLimits.monthly;
 
   const variableEntries = entries.filter((e) => !isFixedEntry(e));
   const fixedEntries = entries.filter((e) => isFixedEntry(e));
